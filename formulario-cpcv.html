@@ -947,6 +947,22 @@ function recolherDados(){
   return d;
 }
 
+// ─── PESSOA SINGULAR → TEXTO (27/11/2026: passa a levar tudo, cônjuge incluído) ───
+const dPT=v=>v?String(v).split('-').reverse().join('/'):'';
+function txtOpcao(id){const el=document.getElementById(id);if(!el||el.tagName!=='SELECT')return el?el.value:'';const o=el.options[el.selectedIndex];return o?o.text:'';}
+function linhasPessoa(pid,rot,d){
+  const L=[];const n=d[`${pid}-nome`]||'';if(!n)return L;
+  const gen=d[`${pid}-genero`]==='F'?'Feminino':'Masculino';
+  L.push(`${rot}: ${n} | Género: ${gen} | NIF: ${d[`${pid}-nif`]||''} | CC: ${d[`${pid}-cc`]||''}${d[`${pid}-ccval`]?' válido até '+dPT(d[`${pid}-ccval`]):''} | Nat.: ${d[`${pid}-natal`]||''} | EC: ${txtOpcao(`${pid}-ec`)} | Morada: ${d[`${pid}-morada`]||''}`);
+  if(d[`${pid}-ec`]==='casado'){
+    const out=d[`${pid}-coj-out`]==='sim';
+    L.push(`   Casado(a) sob o regime de ${String(d[`${pid}-regime`]||'').toLowerCase()} | Cônjuge ${out?'OUTORGA (assina o contrato)':'NÃO outorga'}`);
+    const cn=d[`${pid}-coj-nome`]||'';
+    if(cn||out)L.push(`   Cônjuge: ${cn||'(nome não indicado)'} | Género: ${d[`${pid}-coj-gen`]==='F'?'Feminino':'Masculino'} | NIF: ${d[`${pid}-coj-nif`]||''} | CC: ${d[`${pid}-coj-cc`]||''}${d[`${pid}-coj-ccval`]?' válido até '+dPT(d[`${pid}-coj-ccval`]):''} | Nat.: ${d[`${pid}-coj-natal`]||''}`);
+  }
+  return L;
+}
+
 // ─── SUBMETER ─────────────────────────────────────────────────────────────────
 function submeter(){
   const nome1=document.getElementById('vendedores-1-nome')?.value||document.getElementById('vendedores-1-emp-nome')?.value||'';
@@ -980,7 +996,7 @@ function submeter(){
       }
     }else{
       const n=d[`vendedores-${i}-nome`]||'';
-      if(n)linhas.push(`Vendedor ${i}: ${n} | NIF: ${d[`vendedores-${i}-nif`]||''} | CC: ${d[`vendedores-${i}-cc`]||''} | Nat.: ${d[`vendedores-${i}-natal`]||''} | EC: ${d[`vendedores-${i}-ec`]||''} | Morada: ${d[`vendedores-${i}-morada`]||''}`);
+      linhas.push(...linhasPessoa(`vendedores-${i}`,`Vendedor ${i}`,d));
       const h=n&&herdDocs(`vendedores-${i}`);
       if(h)linhas.push(`   HERDEIRO(A) de ${d[`vendedores-${i}-herd-falecido`]||'…'} | óbito: ${h.ob?h.ob.split('-').reverse().join('/'):'(sem data)'} | documentos: habilitação de herdeiros${h.menos8===false?'':' + participação do Imposto do Selo'+(h.menos8===null?' (confirmar a data do óbito)':'')}`);
     }
@@ -999,8 +1015,7 @@ function submeter(){
         }
       }
     }else{
-      const n=d[`compradores-${i}-nome`]||'';
-      if(n)linhas.push(`Comprador ${i}: ${n} | NIF: ${d[`compradores-${i}-nif`]||''} | CC: ${d[`compradores-${i}-cc`]||''} | Nat.: ${d[`compradores-${i}-natal`]||''} | EC: ${d[`compradores-${i}-ec`]||''} | Morada: ${d[`compradores-${i}-morada`]||''}`);
+      linhas.push(...linhasPessoa(`compradores-${i}`,`Comprador ${i}`,d));
     }
   }
   linhas.push('\n--- IMÓVEL(EIS) ---');
@@ -1025,9 +1040,9 @@ function submeter(){
     }
     const vLic=d[`${id}-lic`]||'';
     if(vLic==='tem'){
-      linhas.push(`   Licença de utilização: SIM — n.º ${d[`${id}-lic-num`]||''} de ${d[`${id}-lic-data`]||''}${d[`${id}-lic-cm`]?' — '+d[`${id}-lic-cm`]:''} (original da Câmara Municipal)`);
+      linhas.push(`   Licença de utilização: SIM — n.º ${d[`${id}-lic-num`]||''} de ${dPT(d[`${id}-lic-data`])}${d[`${id}-lic-cm`]?' — '+d[`${id}-lic-cm`]:''} (original da Câmara Municipal)`);
     }else if(vLic==='isencao'){
-      linhas.push(`   Licença de utilização: ISENTO — certidão de isenção n.º ${d[`${id}-lic-num`]||''} de ${d[`${id}-lic-data`]||''}${d[`${id}-lic-cm`]?' — '+d[`${id}-lic-cm`]:''} (original da Câmara Municipal)`);
+      linhas.push(`   Licença de utilização: ISENTO — certidão de isenção n.º ${d[`${id}-lic-num`]||''} de ${dPT(d[`${id}-lic-data`])}${d[`${id}-lic-cm`]?' — '+d[`${id}-lic-cm`]:''} (original da Câmara Municipal)`);
     }else if(vLic==='nao'){
       linhas.push(`   Licença de utilização: NÃO TEM — falta o documento`);
     }else{
@@ -1056,7 +1071,7 @@ function submeter(){
       if(!document.getElementById(`${id}-block`))continue;
       const rot=i===1?'Sinal':`Reforço ${i-1}`;
       const forma=d[`${id}-forma`]||'';
-      linhas.push(`${rot}: ${d[`${id}-valor`]||''} € em ${d[`${id}-data`]||''} por ${forma||'(forma não indicada)'}`);
+      linhas.push(`${rot}: ${d[`${id}-valor`]||''} € em ${dPT(d[`${id}-data`])||'(data não indicada)'} por ${forma||'(forma não indicada)'}`);
       if(forma==='Transferência bancária'){
         const modo=d[`${id}-contas-modo`]||'';
         if(i>1&&modo==='mesmas'){
@@ -1079,9 +1094,9 @@ function submeter(){
     linhas.push(`Há sinal: (não indicado)`);
   }
   linhas.push('\n--- PRAZO ---');
-  linhas.push(`Data limite escritura: ${d['prazo-data']||''} | ${d['prazo-prorrogavel']||''} | Tribunal competente: Comarca da situação do prédio`);
+  linhas.push(`Data limite escritura: ${dPT(d['prazo-data'])} | ${d['prazo-prorrogavel']||''} | Tribunal competente: Comarca da situação do prédio`);
   linhas.push('\n--- CERT. ENERGÉTICO ---');
-  linhas.push(`Tipo: ${d['cert-tipo']||''} | Nº: ${d['cert-num']||''} | Válido: ${d['cert-data']||''}`);
+  linhas.push(`Tipo: ${txtOpcao('cert-tipo')} | Nº: ${d['cert-num']||''} | Válido: ${dPT(d['cert-data'])}`);
   linhas.push('\n--- MEDIAÇÃO ---');
   for(let i=1;i<=mcnt;i++){const n=d[`med-${i}-nome`]||'';const a=d[`med-${i}-ami`]||'';if(n)linhas.push(`Mediadora ${i}: ${n} | AMI ${a}`);}
   linhas.push('\n--- CONTACTOS ---');
