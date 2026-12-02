@@ -110,8 +110,9 @@ async function iniciar(){
     if(sep0==='cpcv'){PRE_CPCV=api('cpcv'+(l0?'?loja='+encodeURIComponent(l0):''));PRE_CPCV.catch(()=>{});}
     EU=await api('eu');
     /* Equipa da LBC (25/10/2026): escolhe a loja e só consulta. */
-    if(EU.lbc){const g=ler('rx-loja');if(g&&EU.lojas.includes(g))EU.loja=g;
-      $('#sessao').innerHTML=`<label for="rx-loja" class="sr">Loja</label><select id="rx-loja" style="font:inherit;padding:2px 6px;border-radius:6px">${EU.lojas.map(l=>`<option${l===EU.loja?' selected':''}>${esc(l)}</option>`).join('')}</select> · LBC (só consulta) · ${esc(EU.nome)}`;
+    /* (02/12/2026) Coordenador com mais de uma loja (ex.: Beja e Grândola) também escolhe a loja. */
+    if(EU.lbc||(EU.lojas||[]).length>1){const g=ler('rx-loja');if(g&&EU.lojas.includes(g))EU.loja=g;
+      $('#sessao').innerHTML=`<label for="rx-loja" class="sr">Loja</label><select id="rx-loja" style="font:inherit;padding:2px 6px;border-radius:6px">${EU.lojas.map(l=>`<option${l===EU.loja?' selected':''}>${esc(l)}</option>`).join('')}</select> · ${EU.lbc?'LBC (só consulta) · ':''}${esc(EU.nome)}`;
       $('#rx-loja').onchange=e=>{EU.loja=e.target.value;guardar('rx-loja',EU.loja);mostrar(SEP);};}
     else $('#sessao').textContent=`Loja de ${EU.loja} · sessão: ${EU.nome}`;
     $('#nav').hidden=false;
@@ -129,7 +130,7 @@ async function tokenAPI(){
   catch(_){await MSAL.acquireTokenRedirect({scopes:ESCOPO(),account:CONTA});throw new Error('A renovar a sessão…');}
 }
 async function pedir(rota,opt={}){
-  if(EU&&EU.lbc)rota+=(rota.includes('?')?'&':'?')+'loja='+encodeURIComponent(EU.loja);
+  if(EU&&(EU.lbc||(EU.lojas||[]).length>1))rota+=(rota.includes('?')?'&':'?')+'loja='+encodeURIComponent(EU.loja);
   const r=await fetch(`${CFG.PORTEIRO}/${rota}`,{...opt,headers:{Authorization:'Bearer '+await tokenAPI(),...(opt.headers||{})}});
   if(!r.ok){let j={};try{j=await r.json();}catch(_){}const e=new Error(j.erro||`Erro ${r.status}`);e.status=r.status;e.dados=j;throw e;}
   return r;
@@ -147,7 +148,7 @@ function mostrar(s){SEP=s;guardar('rx-sep',s);
 let CPCV=[],fCPCV={q:'',estado:'conc'},PRE_CPCV=null;
 async function verCPCV(){
   $('#app').innerHTML='<div class="vazio">A carregar os CPCV…</div>';
-  try{const pre=PRE_CPCV;PRE_CPCV=null;CPCV=await(pre&&(!EU||!EU.lbc||EU.loja===(ler('rx-loja')||EU.loja))?pre:api('cpcv'));}catch(e){$('#app').innerHTML=`<div class="erro">${esc(e.message)}</div>`;return;}
+  try{const pre=PRE_CPCV;PRE_CPCV=null;CPCV=await(pre&&(!EU||!(EU.lbc||(EU.lojas||[]).length>1)||EU.loja===(ler('rx-loja')||EU.loja))?pre:api('cpcv'));}catch(e){$('#app').innerHTML=`<div class="erro">${esc(e.message)}</div>`;return;}
   pintarCPCV();
 }
 /* Dois estados (25/10/2026): «Concluído» = a LBC enviou a versão, a loja pode descarregar;
