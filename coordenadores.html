@@ -82,7 +82,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 </head>
 <body>
 <header>
-  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-18.1</div></div></div>
+  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-18.2</div></div></div>
   <nav id="nav" role="tablist" aria-label="Separadores" hidden>
     <button role="tab" aria-selected="true" data-sep="imt">Guias IMT</button>
     <button role="tab" aria-selected="false" data-sep="cpcv">CPCV</button>
@@ -431,7 +431,12 @@ function imtCarregarGeo(){if(IMT_GEO||imtCarregarGeo.p)return;imtCarregarGeo.p=1
 const IMT_LISTAS=false;   // listas suspensas distrito/concelho/freguesia (desligadas: escreve-se o código da caderneta)
 function imtNomeFreg(c){if(!/^\d{6}$/.test(c||''))return'';const f=IMT_GEO&&IMT_GEO.freguesias[c],m=IMT_GEO&&IMT_GEO.concelhos[c.slice(0,4)];return f?`${f} (${m})`:'';}   // {concelhos:{'0705':'ÉVORA',…}, freguesias:{'070521':'…',…}}
 
-const imtPessoa=()=>({nif:'',nome:'',ec:'',regime:'',nifConj:'',nomeConj:'',quota:''});
+const imtPessoa=()=>({nif:'',nome:'',res:'',ec:'',regime:'',nifConj:'',nomeConj:'',quota:''});
+/* Sujeito passivo não residente (18/12/2026): a declaração/emissão das guias tem de ser requerida presencialmente
+   num serviço de finanças — avisa e não deixa enviar o pedido à LBC (pôr false para deixar enviar só com o aviso). */
+const IMT_NR_BLOQUEIA=true;
+const IMT_NR_TXT='⚠ Sujeito passivo não residente: a emissão das guias de IMT tem de ser requerida presencialmente num serviço de finanças. Este pedido não pode ser tratado pela LBC através do Portal das Finanças.';
+const imtTemNR=()=>IMT.adq.some(p=>p.res==='NR');
 const imtPredio=()=>({tipo:'U',dt:'',dtmn:'',cod:'',artigo:'',fracao:'',seccao:'',destino:'',tipoBem:'Presente',benef:'',valor:'',vpt:'',valorPI:'',obs:''});
 const imtNovo=()=>({imovel:'',data:'',facto:'1',direito:'Direito de superfície',valorGlobal:'',adq:[imtPessoa()],tit:[imtPessoa()],pred:[imtPredio()],obs:''});
 let IMT=imtNovo();
@@ -451,6 +456,7 @@ function imtPessoaHTML(tipo,p,i,comQuota){
   <div class="imt-g">
     <label>NIF<input data-f="${k}.nif" value="${esc(p.nif)}" inputmode="numeric" maxlength="9" class="${nOk?'':'mal'}"></label>
     <label class="imt-l2">Nome<input data-f="${k}.nome" value="${esc(p.nome)}"></label>
+    ${tipo==='adq'?`<label>Residência fiscal<select data-f="${k}.res">${imtOpts([['PT','Portugal'],['NR','Não residente']],p.res,'—')}</select></label>`:''}
     <label>Estado civil<select data-f="${k}.ec">${imtOpts(IMT_ESTCIVIL,p.ec,'—')}</select></label>
     ${comQuota?`<label>Quota-parte<input data-f="${k}.quota" value="${esc(p.quota)}" placeholder="1/2"></label>`:''}
   </div>
@@ -488,7 +494,8 @@ function imtAvisos(){
   if(!IMT.imovel.trim())a.push('Falta o imóvel (rua, número e localidade).');
   if(!IMT.data)a.push('Falta a data da escritura.');
   if(!euro(IMT.valorGlobal))a.push('Falta o valor global.');
-  IMT.adq.forEach((p,i)=>{if(!nifOK(p.nif))a.push(`Sujeito passivo ${i+1}: NIF inválido.`);if(p.ec==='Casado(a)'&&!nifOK(p.nifConj))a.push(`Sujeito passivo ${i+1}: falta o NIF do cônjuge.`);if(!(quotaNum(p.quota)>0))a.push(`Sujeito passivo ${i+1}: falta a quota-parte.`);});
+  if(IMT_NR_BLOQUEIA&&imtTemNR())a.push(IMT_NR_TXT.replace(/^⚠ /,''));
+  IMT.adq.forEach((p,i)=>{if(!nifOK(p.nif))a.push(`Sujeito passivo ${i+1}: NIF inválido.`);if(!p.res)a.push(`Sujeito passivo ${i+1}: indique a residência fiscal.`);if(p.ec==='Casado(a)'&&!nifOK(p.nifConj))a.push(`Sujeito passivo ${i+1}: falta o NIF do cônjuge.`);if(!(quotaNum(p.quota)>0))a.push(`Sujeito passivo ${i+1}: falta a quota-parte.`);});
   const sq=IMT.adq.reduce((s,p)=>s+(quotaNum(p.quota)||0),0);if(IMT.adq.every(p=>quotaNum(p.quota)>0)&&Math.abs(sq-1)>0.0001)a.push(`As quotas-partes somam ${(sq*100).toFixed(2).replace('.',',')}% (devem somar 100%).`);
   IMT.tit.forEach((p,i)=>{if(!nifOK(p.nif))a.push(`Titular ${i+1}: NIF inválido.`);if(p.ec==='Casado(a)'&&!nifOK(p.nifConj))a.push(`Titular ${i+1}: falta o NIF do cônjuge.`);});
   IMT.pred.forEach((p,i)=>{if(!/^\d{6}$/.test(p.cod))a.push(`Matriz ${i+1}: falta a freguesia (código de 6 algarismos).`);if(!p.artigo)a.push(`Matriz ${i+1}: falta o artigo.`);if(!euro(p.valor))a.push(`Matriz ${i+1}: falta o valor atribuído.`);});
@@ -508,6 +515,7 @@ function verIMT(){
     ${IMT.facto==='2'?`<label class="imt-l2">Direito<input data-f="direito" value="${esc(IMT.direito)}"></label>`:''}
   </div></div>
   <div class="imt-sec">Sujeitos passivos</div>
+  ${imtTemNR()?`<div class="nota" style="border-left:4px solid #C9821B;background:#FDF3E1;padding:10px 12px;border-radius:8px;font-size:13.5px">${esc(IMT_NR_TXT)}</div>`:''}
   ${IMT.adq.map((p,i)=>imtPessoaHTML('adq',p,i,true)).join('')}
   <div><button class="btn" data-add="adq">+ Sujeito passivo</button></div>
   <div class="imt-sec">Titulares inscritos</div>
@@ -561,7 +569,7 @@ function imtSet(f,v){
 /* Resumo pela ordem do Portal das Finanças: é o que a LBC vê e copia. */
 function imtResumo(d){
   const facto=IMT_FACTOS.find(f=>f[0]===d.facto);
-  const pes=(p,q)=>`${p.nif}${p.nome?' · '+p.nome:''} · ${p.ec||'—'}${p.ec==='Casado(a)'?` (${p.regime||'regime —'}) · cônjuge ${p.nifConj}${p.nomeConj?' · '+p.nomeConj:''}`:''}${q?` · quota ${p.quota}`:''}`;
+  const pes=(p,q)=>`${p.nif}${p.nome?' · '+p.nome:''}${p.res==='NR'?' · não residente':''} · ${p.ec||'—'}${p.ec==='Casado(a)'?` (${p.regime||'regime —'}) · cônjuge ${p.nifConj}${p.nomeConj?' · '+p.nomeConj:''}`:''}${q?` · quota ${p.quota}`:''}`;
   const geo=c=>IMT_GEO&&IMT_GEO.freguesias[c]?`${c} - ${IMT_GEO.freguesias[c]}`:c;
   return[
     ['Imóvel',d.imovel||'—'],
@@ -627,7 +635,7 @@ const IMT_MANUAL=[
  ['Data da escritura','Data marcada para a escritura. Define a tabela de IMT usada na simulação (2026 ou 2027).'],
  ['Facto tributário','1 – compra normal do imóvel (propriedade plena).<br>2 – aquisição de só uma parte do direito, por exemplo o direito de superfície; indique qual no campo «Direito».<br>3 – contrato-promessa com entrega do imóvel antes da escritura (tradição).<br>4 – compra no fim de um contrato de locação financeira (leasing).<br>Em caso de dúvida, use a 1 e explique nas observações.'],
  ['Valor global','Preço total da escritura, de todas as matrizes. A soma dos valores atribuídos a cada matriz tem de dar este valor.'],
- ['Sujeitos passivos','São os compradores (quem paga o IMT). Um bloco por comprador.<br><b>NIF</b>: 9 algarismos; se ficar a vermelho, está errado.<br><b>Estado civil</b>: se for casado(a), indique o regime de bens e o NIF do cônjuge, mesmo que o cônjuge não compre.<br><b>Quota-parte</b>: parte que cada um compra, por exemplo 1/1 (sozinho), 1/2 (metade) ou 50%. As quotas de todos têm de somar 100%.'],
+ ['Sujeitos passivos','São os compradores (quem paga o IMT). Um bloco por comprador.<br><b>NIF</b>: 9 algarismos; se ficar a vermelho, está errado.<br><b>Residência fiscal</b>: Portugal ou não residente. Se algum comprador for não residente, a emissão das guias tem de ser requerida presencialmente num serviço de finanças e o pedido não segue para a LBC.<br><b>Estado civil</b>: se for casado(a), indique o regime de bens e o NIF do cônjuge, mesmo que o cônjuge não compre.<br><b>Quota-parte</b>: parte que cada um compra, por exemplo 1/1 (sozinho), 1/2 (metade) ou 50%. As quotas de todos têm de somar 100%.'],
  ['Titulares inscritos','São os vendedores, tal como estão na caderneta ou na certidão do registo. Mesmas regras do NIF e do estado civil.'],
  ['Matrizes','Um bloco por artigo matricial (cada caderneta é uma matriz).<br><b>Tipo</b>: urbano ou rústico, como na caderneta.<br><b>Freguesia</b>: código de 6 algarismos que está na caderneta, antes do artigo (ex.: 070523). Ao escrever, aparece o nome para confirmar.<br><b>Artigo</b>, <b>Fração</b> (urbanos em propriedade horizontal) ou <b>Secção</b> (rústicos): copiar da caderneta.<br><b>Destino</b>: o uso do imóvel (habitação, comércio, terreno para construção…).<br><b>Tipo de bem</b>: normalmente «Presente» (o imóvel já existe).'],
  ['Enquadramento / benefício','Deixe em branco se não houver benefício.<br><b>74</b> – casa toda para habitação própria e permanente do comprador.<br><b>75 / 78</b> – o mesmo, mas comprando só uma parte (78 quando vários compram partes no mesmo ato).<br><b>140 a 143</b> – IMT Jovem: comprador com 35 anos ou menos, primeira casa para habitação própria e permanente. Confirme sempre com a LBC antes de indicar.<br><b>4 / 95 / 98</b> – habitação que não é própria e permanente (segunda casa, arrendamento).'],
