@@ -58,15 +58,34 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 [hidden]{display:none!important}
 .sr{position:absolute;left:-9999px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#24212B;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;display:none;max-width:90vw;z-index:9}
+/* Guias IMT (18/12/2026) */
+.imt-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;margin-top:8px}
+.imt-g label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+.imt-g input,.imt-g select,.imt-g textarea{font:inherit;font-size:14px;font-weight:400;color:var(--text);padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;background:#fff;min-width:0}
+.imt-g select:disabled{background:var(--surface2)}
+.imt-g .mal{border-color:var(--red);background:var(--red-bg)}
+.imt-l2{grid-column:span 2}.imt-l3{grid-column:span 3}.imt-l4{grid-column:1/-1}
+.imt-tit{font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.imt-x{min-height:28px;padding:0 10px;color:var(--red)}
+.imt-sim{width:100%;border-collapse:collapse;font-size:13.5px}.imt-sim th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 8px 6px 0;border-bottom:1px solid var(--border)}
+.imt-sim td{padding:6px 8px 6px 0;border-bottom:1px solid var(--border)}.imt-sim .tot td{font-weight:700;border-bottom:0}
+#imt-barra{position:sticky;bottom:0;margin:14px -4px 0;padding:10px 14px;background:var(--surface,#fff);border:1px solid var(--border);border-radius:10px;box-shadow:0 -2px 10px rgba(0,0,0,.06);font-size:14px}
+.imt-nome{font-weight:400;font-size:12px;color:var(--text);min-height:15px}
+.imt-conj{padding-top:8px;border-top:1px dashed var(--border)}
+.imt-sec{font-family:'Source Serif 4',Georgia,serif;font-size:17px;font-weight:600;margin:10px 0 0}
+@media(max-width:820px){.imt-g{grid-template-columns:repeat(2,minmax(0,1fr))}.imt-l3{grid-column:1/-1}}
+.imt-dlg{max-width:760px;width:94vw;border:1px solid var(--border);border-radius:14px;padding:18px 22px}
+.imt-dlg .imt-sim td{padding:6px 10px 6px 0}
 @media(max-width:820px){.grelha{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:12px 16px}main{padding:16px 16px 40px}}
 @media print{header nav,.barra,.acoes,.so-ecra,#toast{display:none!important}body{background:#fff}.cartao{break-inside:avoid}}
 </style>
 </head>
 <body>
 <header>
-  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-10-26.1</div></div></div>
+  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-18.1</div></div></div>
   <nav id="nav" role="tablist" aria-label="Separadores" hidden>
-    <button role="tab" aria-selected="true" data-sep="cpcv">CPCV</button>
+    <button role="tab" aria-selected="true" data-sep="imt">Guias IMT</button>
+    <button role="tab" aria-selected="false" data-sep="cpcv">CPCV</button>
     <button role="tab" aria-selected="false" data-sep="analises">Análises</button>
     <button role="tab" aria-selected="false" data-sep="metricas">Métricas</button>
     <button class="so-ecra" style="background:transparent;color:var(--muted)" id="sair">Sair</button>
@@ -76,7 +95,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 /* ═══════════ ÁREA REMAX · página dos coordenadores (24/10/2026) ═══════════
-   Só consulta + CPCV. Tudo passa pelo porteiro da LBC; esta página não tem chaves
+   Só consulta + CPCV + pedidos de guias de IMT (18/12/2026). Tudo passa pelo porteiro da LBC; esta página não tem chaves
    nem acesso direto ao SharePoint. Entrada com o e-mail da REMAX (convidado da LBC). */
 const CFG={
   TENANT_ID:'1642f083-ca35-4b92-9b43-21e2c478d5c3',
@@ -106,7 +125,7 @@ async function iniciar(){
     CONTA=(r&&r.account)||MSAL.getAllAccounts()[0]||null;
     if(!CONTA)return ecraEntrar();
     /* Pede ao mesmo tempo quem sou e a lista do separador que vai abrir (25/10/2026): uma espera em vez de duas. */
-    const sep0=ler('rx-sep')||'cpcv',l0=ler('rx-loja');
+    const sep0=ler('rx-sep')||'imt',l0=ler('rx-loja');
     if(sep0==='cpcv'){PRE_CPCV=api('cpcv'+(l0?'?loja='+encodeURIComponent(l0):''));PRE_CPCV.catch(()=>{});}
     EU=await api('eu');
     /* Equipa da LBC (25/10/2026): escolhe a loja e só consulta. */
@@ -116,7 +135,7 @@ async function iniciar(){
       $('#rx-loja').onchange=e=>{EU.loja=e.target.value;guardar('rx-loja',EU.loja);mostrar(SEP);};}
     else $('#sessao').textContent=`Loja de ${EU.loja} · sessão: ${EU.nome}`;
     $('#nav').hidden=false;
-    mostrar(ler('rx-sep')||'cpcv');
+    mostrar(ler('rx-sep')||'imt');
   }catch(e){$('#app').innerHTML=`<div class="entrar caixa"><span class="logo grd" role="img" aria-label="LBC Solicitadora"></span><h1>Área REMAX</h1><div class="erro">${esc(e.message)}</div><button class="btn" onclick="sair()">Entrar com outra conta</button></div>`;}
 }
 function ecraEntrar(){$('#app').innerHTML=`<div class="entrar caixa"><span class="logo grd" role="img" aria-label="LBC Solicitadora"></span><h1>Área REMAX</h1>
@@ -138,11 +157,11 @@ async function pedir(rota,opt={}){
 const api=async(rota,opt)=>(await pedir(rota,opt)).json();
 
 /* ── separadores ── */
-let SEP='cpcv';
+let SEP='imt';
 document.querySelectorAll('nav [data-sep]').forEach(b=>b.onclick=()=>mostrar(b.dataset.sep));
 function mostrar(s){SEP=s;guardar('rx-sep',s);
   document.querySelectorAll('nav [data-sep]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.sep===s)));
-  ({cpcv:verCPCV,analises:verAnalises,metricas:verMetricas})[s]();}
+  (({imt:verIMTLista,cpcv:verCPCV,analises:verAnalises,metricas:verMetricas})[s]||verIMTLista)();}
 
 /* ── CPCV ── */
 let CPCV=[],fCPCV={q:'',estado:'conc'},PRE_CPCV=null;
@@ -384,6 +403,302 @@ async function verMetricas(){
   $('#ano').onchange=e=>{ANO=Number(e.target.value);verMetricas();};
 }
 iniciar();
+
+/* ── Guias IMT (18/12/2026) ──
+   Os coordenadores preenchem os dados para a declaração de IMT (Modelo 1) e a LBC recebe-os
+   organizados pela ordem do Portal das Finanças. */
+const IMT_FACTOS=[
+  ['1','Aquisição do direito de propriedade plena sobre imóveis'],
+  ['2','Aquisição de figuras parcelares do direito de propriedade sobre imóveis'],
+  ['3','Contrato de Promessa com tradição'],
+  ['4','Aquisição no termo de vigência do contrato de locação financeira']];
+const IMT_DESTINOS=['Comércio','Serviços','Habitação','Armazéns e actividade Industrial','Estacionamento coberto','Estacionamento não coberto','Terreno para construção','Outros','Arrecadações e arrumos'];
+const IMT_TIPOBEM=['Presente','Futuro não construído/Arredondamento de extremas','Futuro com projecto de construção aprovado','Futuro já existente'];
+const IMT_BENEF=[['',''],['2','Parque Nacional Peneda - Gerez'],['4','Habitação'],['5','Sociedades de Locação Financeiras'],['6','Habitação nas Regiões autónomas'],
+  ['74','Exclusivamente para habitação própria e permanente'],['75','Parte Indivisa de Bem exclusivamente para habitação própria e permanente'],
+  ['76','Exclusivamente para habitação própria e permanente nas Regiões autónomas'],['78','Parte Indivisa de Bem exclusivamente para habitação própria e permanente em co-propriedade no mesmo acto'],
+  ['95','Parte Indivisa de Bem para habitação'],['98','Parte Indivisa de Bem para habitação em co-propriedade no mesmo acto'],
+  ['140','IMT JOVEM - Exclusivamente para HPP'],['141','IMT JOVEM - Parte indivisa de bem exclusivamente para HPP'],
+  ['142','IMT JOVEM - Exclusivamente para HPP nas Regiões Autónomas'],['143','IMT JOVEM - Parte indivisa de bem exclusivamente para HPP em co-propriedade no mesmo acto']];
+const IMT_ESTCIVIL=['Solteiro(a)','Casado(a)','Divorciado(a)','Viúvo(a)','Separado(a) judicialmente de pessoas e bens'];
+const IMT_REGIMES=['Comunhão de adquiridos','Comunhão geral de bens','Separação de bens'];
+/* Distritos com o código das Finanças (lista do Portal das Finanças). Concelhos e freguesias: lista oficial (CAOP) em IMT_GEO. */
+const IMT_DISTRITOS=[['01','AVEIRO'],['02','BEJA'],['03','BRAGA'],['04','BRAGANÇA'],['05','CASTELO BRANCO'],['06','COIMBRA'],['07','ÉVORA'],['08','FARO'],['09','GUARDA'],['10','LEIRIA'],['11','LISBOA'],['12','PORTALEGRE'],['13','PORTO'],['14','SANTARÉM'],['15','SETÚBAL'],['16','VIANA DO CASTELO'],['17','VILA REAL'],['18','VISEU'],['19','ANGRA DO HEROÍSMO'],['21','PONTA DELGADA'],['22','FUNCHAL']];
+let IMT_GEO=window.IMT_GEO||null;
+/* lista de freguesias (só para mostrar o nome ao lado do código): carrega-se uma vez, à parte */
+function imtCarregarGeo(){if(IMT_GEO||imtCarregarGeo.p)return;imtCarregarGeo.p=1;const s=document.createElement('script');s.src='imt-freguesias.js';
+  s.onload=()=>{IMT_GEO=window.IMT_GEO||null;document.querySelectorAll('input[data-f$=".cod"]').forEach(el=>{const n=el.parentElement.querySelector('.imt-nome');if(n)n.textContent=imtNomeFreg(el.value);});};document.head.appendChild(s);}
+const IMT_LISTAS=false;   // listas suspensas distrito/concelho/freguesia (desligadas: escreve-se o código da caderneta)
+function imtNomeFreg(c){if(!/^\d{6}$/.test(c||''))return'';const f=IMT_GEO&&IMT_GEO.freguesias[c],m=IMT_GEO&&IMT_GEO.concelhos[c.slice(0,4)];return f?`${f} (${m})`:'';}   // {concelhos:{'0705':'ÉVORA',…}, freguesias:{'070521':'…',…}}
+
+const imtPessoa=()=>({nif:'',nome:'',ec:'',regime:'',nifConj:'',nomeConj:'',quota:''});
+const imtPredio=()=>({tipo:'U',dt:'',dtmn:'',cod:'',artigo:'',fracao:'',seccao:'',destino:'',tipoBem:'Presente',benef:'',valor:'',vpt:'',valorPI:'',obs:''});
+const imtNovo=()=>({imovel:'',data:'',facto:'1',direito:'Direito de superfície',valorGlobal:'',adq:[imtPessoa()],tit:[imtPessoa()],pred:[imtPredio()],obs:''});
+let IMT=imtNovo();
+
+function nifOK(n){n=String(n||'').replace(/\s/g,'');if(!/^\d{9}$/.test(n))return false;let s=0;for(let i=0;i<8;i++)s+=+n[i]*(9-i);const c=11-s%11;return(c>=10?0:c)===+n[8];}
+const euro=v=>{const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isFinite(n)?n:0;};
+const fmtE=n=>n.toLocaleString('pt-PT',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'})+' €';
+function quotaNum(q){q=String(q||'').trim();if(!q)return NaN;const m=q.match(/^(\d+)\s*\/\s*(\d+)$/);if(m)return +m[1]/+m[2];const p=q.match(/^([\d.,]+)\s*%$/);if(p)return euro(p[1])/100;return euro(q);}
+
+function imtOpts(lista,val,vazio){return(vazio!=null?`<option value="">${esc(vazio)}</option>`:'')+lista.map(o=>{const[v,t]=Array.isArray(o)?o:[o,o];return`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(t)}</option>`;}).join('');}
+const imtCodTxt=(c,t)=>c?`${c} - ${t}`:'';
+
+function imtPessoaHTML(tipo,p,i,comQuota){
+  const k=`${tipo}-${i}`,casado=p.ec==='Casado(a)',nOk=!p.nif||nifOK(p.nif),cOk=!p.nifConj||nifOK(p.nifConj);
+  return`<div class="cartao imt-bloco" data-k="${k}">
+  <div class="imt-tit">${tipo==='adq'?'Sujeito passivo':'Titular inscrito'} ${i+1}${(tipo==='adq'?IMT.adq:IMT.tit).length>1?` <button class="btn imt-x" data-del="${k}" title="Retirar">×</button>`:''}</div>
+  <div class="imt-g">
+    <label>NIF<input data-f="${k}.nif" value="${esc(p.nif)}" inputmode="numeric" maxlength="9" class="${nOk?'':'mal'}"></label>
+    <label class="imt-l2">Nome<input data-f="${k}.nome" value="${esc(p.nome)}"></label>
+    <label>Estado civil<select data-f="${k}.ec">${imtOpts(IMT_ESTCIVIL,p.ec,'—')}</select></label>
+    ${comQuota?`<label>Quota-parte<input data-f="${k}.quota" value="${esc(p.quota)}" placeholder="1/2"></label>`:''}
+  </div>
+  ${casado?`<div class="imt-g imt-conj">
+    <label>Regime de bens<select data-f="${k}.regime">${imtOpts(IMT_REGIMES,p.regime,'—')}</select></label>
+    <label>NIF do cônjuge<input data-f="${k}.nifConj" value="${esc(p.nifConj)}" inputmode="numeric" maxlength="9" class="${cOk?'':'mal'}"></label>
+    <label class="imt-l2">Nome do cônjuge<input data-f="${k}.nomeConj" value="${esc(p.nomeConj)}"></label>
+  </div>`:''}</div>`;
+}
+function imtConcelhos(dt){if(!IMT_GEO)return[];return Object.entries(IMT_GEO.concelhos).filter(([c])=>c.startsWith(dt)).sort((a,b)=>a[1].localeCompare(b[1],'pt')).map(([c,t])=>[c,imtCodTxt(c,t)]);}
+function imtFreguesias(dtmn){if(!IMT_GEO)return[];return Object.entries(IMT_GEO.freguesias).filter(([c])=>c.startsWith(dtmn)).sort((a,b)=>a[1].localeCompare(b[1],'pt')).map(([c,t])=>[c,imtCodTxt(c,t)]);}
+function imtPredioHTML(p,i){
+  const k=`pred-${i}`,urb=p.tipo==='U',codOk=!p.cod||/^\d{6}$/.test(p.cod);
+  return`<div class="cartao imt-bloco" data-k="${k}">
+  <div class="imt-tit">Matriz ${i+1}${IMT.pred.length>1?` <button class="btn imt-x" data-del="${k}" title="Retirar">×</button>`:''}</div>
+  <div class="imt-g">
+    <label>Tipo<select data-f="${k}.tipo">${imtOpts([['U','Urbano'],['R','Rústico']],p.tipo)}</select></label>
+    ${IMT_LISTAS?`    <label>Distrito<select data-f="${k}.dt">${imtOpts(IMT_DISTRITOS.map(([c,t])=>[c,imtCodTxt(c,t)]),p.dt,'—')}</select></label>
+    <label>Concelho<select data-f="${k}.dtmn"${imtConcelhos(p.dt).length?'':' disabled'}>${imtOpts(imtConcelhos(p.dt),p.dtmn,'—')}</select></label>
+    <label class="imt-l2">Freguesia<select data-f="${k}.cod"${imtFreguesias(p.dtmn).length?'':' disabled'}>${imtOpts(imtFreguesias(p.dtmn),p.cod,'—')}</select></label>
+    <label>Código da freguesia<input data-f="${k}.cod" value="${esc(p.cod)}" inputmode="numeric" maxlength="6" class="${codOk?'':'mal'}"></label>`:`<label>Freguesia (código da caderneta)<input data-f="${k}.cod" value="${esc(p.cod)}" inputmode="numeric" maxlength="6" placeholder="070501" class="${codOk?'':'mal'}"><span class="imt-nome">${esc(imtNomeFreg(p.cod))}</span></label>`}
+    <label>Artigo<input data-f="${k}.artigo" value="${esc(p.artigo)}" inputmode="numeric"></label>
+    ${urb?`<label>Fração<input data-f="${k}.fracao" value="${esc(p.fracao)}"></label>`:`<label>Secção<input data-f="${k}.seccao" value="${esc(p.seccao)}"></label>`}
+    ${urb?`<label class="imt-l2">Destino<select data-f="${k}.destino">${imtOpts(IMT_DESTINOS,p.destino,'—')}</select></label>`:''}
+    <label class="imt-l2">Tipo de bem<select data-f="${k}.tipoBem">${imtOpts(IMT_TIPOBEM,p.tipoBem)}</select></label>
+    <label class="imt-l3">Enquadramento / benefício<select data-f="${k}.benef">${imtOpts(IMT_BENEF.map(([c,t])=>[c,c?c+' - '+t:'']),p.benef)}</select></label>
+    <label>Valor atribuído (€)<input data-f="${k}.valor" value="${esc(p.valor)}" inputmode="decimal"></label>
+    <label>VPT (caderneta) (€)<input data-f="${k}.vpt" value="${esc(p.vpt)}" inputmode="decimal"></label>
+    <label>Valor partes integrantes (€)<input data-f="${k}.valorPI" value="${esc(p.valorPI)}" inputmode="decimal"></label>
+    <label class="imt-l4">Observações<textarea data-f="${k}.obs" rows="2">${esc(p.obs)}</textarea></label>
+  </div></div>`;
+}
+function imtAvisos(){
+  const a=[];
+  if(!IMT.imovel.trim())a.push('Falta o imóvel (rua, número e localidade).');
+  if(!IMT.data)a.push('Falta a data da escritura.');
+  if(!euro(IMT.valorGlobal))a.push('Falta o valor global.');
+  IMT.adq.forEach((p,i)=>{if(!nifOK(p.nif))a.push(`Sujeito passivo ${i+1}: NIF inválido.`);if(p.ec==='Casado(a)'&&!nifOK(p.nifConj))a.push(`Sujeito passivo ${i+1}: falta o NIF do cônjuge.`);if(!(quotaNum(p.quota)>0))a.push(`Sujeito passivo ${i+1}: falta a quota-parte.`);});
+  const sq=IMT.adq.reduce((s,p)=>s+(quotaNum(p.quota)||0),0);if(IMT.adq.every(p=>quotaNum(p.quota)>0)&&Math.abs(sq-1)>0.0001)a.push(`As quotas-partes somam ${(sq*100).toFixed(2).replace('.',',')}% (devem somar 100%).`);
+  IMT.tit.forEach((p,i)=>{if(!nifOK(p.nif))a.push(`Titular ${i+1}: NIF inválido.`);if(p.ec==='Casado(a)'&&!nifOK(p.nifConj))a.push(`Titular ${i+1}: falta o NIF do cônjuge.`);});
+  IMT.pred.forEach((p,i)=>{if(!/^\d{6}$/.test(p.cod))a.push(`Matriz ${i+1}: falta a freguesia (código de 6 algarismos).`);if(!p.artigo)a.push(`Matriz ${i+1}: falta o artigo.`);if(!euro(p.valor))a.push(`Matriz ${i+1}: falta o valor atribuído.`);});
+  const sv=IMT.pred.reduce((s,p)=>s+euro(p.valor),0);if(euro(IMT.valorGlobal)&&sv&&Math.abs(sv-euro(IMT.valorGlobal))>0.005)a.push(`A soma dos valores das matrizes (${fmtE(sv)}) é diferente do valor global (${fmtE(euro(IMT.valorGlobal))}).`);
+  return a;
+}
+function verIMT(){
+  imtCarregarGeo();
+  const av=imtAvisos();
+  $('#app').innerHTML=`
+  <div class="barra"><button class="btn" id="imt-voltar">← Pedidos de guias</button></div>
+  <div class="cartao"><div class="imt-g">
+    <label class="imt-l4">Imóvel (rua, número e localidade)<input data-f="imovel" value="${esc(IMT.imovel)}" maxlength="200"></label>
+    <label>Data da escritura<input type="date" data-f="data" value="${esc(IMT.data)}"></label>
+    <label class="imt-l2">Facto tributário<select data-f="facto">${imtOpts(IMT_FACTOS.map(([c,t])=>[c,c+' - '+t]),IMT.facto)}</select></label>
+    <label>Valor global (€)<input data-f="valorGlobal" value="${esc(IMT.valorGlobal)}" inputmode="decimal"></label>
+    ${IMT.facto==='2'?`<label class="imt-l2">Direito<input data-f="direito" value="${esc(IMT.direito)}"></label>`:''}
+  </div></div>
+  <div class="imt-sec">Sujeitos passivos</div>
+  ${IMT.adq.map((p,i)=>imtPessoaHTML('adq',p,i,true)).join('')}
+  <div><button class="btn" data-add="adq">+ Sujeito passivo</button></div>
+  <div class="imt-sec">Titulares inscritos</div>
+  ${IMT.tit.map((p,i)=>imtPessoaHTML('tit',p,i,false)).join('')}
+  <div><button class="btn" data-add="tit">+ Titular</button></div>
+  <div class="imt-sec">Matrizes</div>
+  ${IMT.pred.map((p,i)=>imtPredioHTML(p,i)).join('')}
+  <div><button class="btn" data-add="pred">+ Matriz</button></div>
+  <div class="imt-sec">Observações</div>
+  <div class="cartao"><div class="imt-g"><label class="imt-l4"><textarea data-f="obs" rows="3">${esc(IMT.obs)}</textarea></label></div></div>
+  <div class="imt-sec">Simulação</div>
+  <div class="cartao" id="imt-sim">${imtSimHTML()}</div>
+  <div id="imt-avisos">${imtAvisosHTML(av)}</div>
+  <div class="acoes"><button class="btn p" id="imt-enviar"${av.length?' disabled':''}>Enviar à LBC</button><button class="btn" id="imt-limpar">Limpar</button><button class="btn" id="imt-manual">Manual de preenchimento</button></div>
+  <div id="imt-barra"></div>`;
+  const app=$('#app');
+  app.querySelectorAll('[data-f]').forEach(el=>{
+    el.addEventListener('change',()=>{imtSet(el.dataset.f,el.value);if(el.tagName==='SELECT')verIMT();else imtParcial(el);});
+    if(el.tagName!=='SELECT')el.addEventListener('input',()=>{imtSet(el.dataset.f,el.value);imtSimAtualizar();});
+  });
+  app.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const t=b.dataset.add;IMT[t].push(t==='pred'?imtPredio():imtPessoa());verIMT();});
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.del.split('-');IMT[t].splice(+i,1);verIMT();});
+  $('#imt-limpar').onclick=()=>{if(confirm('Limpar o formulário?')){IMT=imtNovo();verIMT();}};
+  $('#imt-enviar').onclick=()=>imtEnviar();
+  $('#imt-voltar').onclick=()=>verIMTLista();
+  $('#imt-manual').onclick=()=>imtManual();
+  imtSimAtualizar();
+}
+const imtAvisosHTML=av=>av.length?`<div class="erro"><b>Por completar:</b><ul class="lista">${av.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'';
+/* Depois de escrever num campo não se redesenha o formulário (para não perder o clique seguinte): só se atualizam avisos, cores e simulação. */
+function imtParcial(el){
+  const f=el.dataset.f,[a,b]=f.split('.'),v=(()=>{if(!b)return IMT[a];const[t,i]=a.split('-');return IMT[t][+i][b];})();
+  if(b&&el.value!==v)el.value=v;
+  if(b==='nif'||b==='nifConj')el.classList.toggle('mal',!!v&&!nifOK(v));
+  if(b==='cod'){el.classList.toggle('mal',!!v&&!/^\d{6}$/.test(v));const n=el.parentElement.querySelector('.imt-nome');if(n)n.textContent=imtNomeFreg(v);}
+  const av=imtAvisos();$('#imt-avisos').innerHTML=imtAvisosHTML(av);$('#imt-enviar').disabled=!!av.length;imtSimAtualizar();
+}
+function imtSet(f,v){
+  const[a,b]=f.split('.');
+  if(!b){IMT[a]=v;return;}
+  const[t,i]=a.split('-'),o=IMT[t][+i];
+  if(t==='pred'){
+    if(b==='dt'){o.dt=v;o.dtmn='';o.cod='';return;}
+    if(b==='dtmn'){o.dtmn=v;o.cod='';return;}
+    if(b==='cod'){o.cod=v.replace(/\D/g,'').slice(0,6);if(o.cod.length>=2)o.dt=o.cod.slice(0,2);if(o.cod.length>=4)o.dtmn=o.cod.slice(0,4);return;}
+    if(b==='tipo'&&v==='R'){o.destino='';o.fracao='';}
+  }
+  if(b==='nif'||b==='nifConj')v=v.replace(/\D/g,'').slice(0,9);
+  o[b]=v;
+}
+/* Resumo pela ordem do Portal das Finanças: é o que a LBC vê e copia. */
+function imtResumo(d){
+  const facto=IMT_FACTOS.find(f=>f[0]===d.facto);
+  const pes=(p,q)=>`${p.nif}${p.nome?' · '+p.nome:''} · ${p.ec||'—'}${p.ec==='Casado(a)'?` (${p.regime||'regime —'}) · cônjuge ${p.nifConj}${p.nomeConj?' · '+p.nomeConj:''}`:''}${q?` · quota ${p.quota}`:''}`;
+  const geo=c=>IMT_GEO&&IMT_GEO.freguesias[c]?`${c} - ${IMT_GEO.freguesias[c]}`:c;
+  return[
+    ['Imóvel',d.imovel||'—'],
+    ['Data da escritura',d.data?new Date(d.data).toLocaleDateString('pt-PT'):'—'],
+    ['Facto tributário',facto?facto[0]+' - '+facto[1]:'']].concat(d.facto==='2'?[['Direito',d.direito]]:[],[
+    ['Valor global',fmtE(euro(d.valorGlobal))]],
+    d.adq.map((p,i)=>[`Sujeito passivo ${i+1}`,pes(p,true)]),
+    d.tit.map((p,i)=>[`Titular inscrito ${i+1}`,pes(p,false)]),
+    d.pred.map((p,i)=>[`Matriz ${i+1}`,[p.tipo==='U'?'Urbano':'Rústico',geo(p.cod),'art. '+p.artigo+(p.fracao?' fração '+p.fracao:'')+(p.seccao?' secção '+p.seccao:''),p.destino,p.tipoBem,p.benef?'benefício '+p.benef:'',fmtE(euro(p.valor))+(euro(p.vpt)?' (VPT '+fmtE(euro(p.vpt))+')':'')+(euro(p.valorPI)?' (partes integrantes '+fmtE(euro(p.valorPI))+')':''),p.obs].filter(Boolean).join(' · ')]),d.obs?[['Observações',d.obs]]:[]);
+}
+
+/* ── Simulador IMT/IS (indicativo) ──
+   Tabelas do art. 17.º CIMT: 2026 (Lei 73-A/2025) e 2027 (proposta OE2027, art. 65.º) ⚠ confirmar com a lei publicada.
+   Escolhe-se a tabela pela data da escritura. Regiões Autónomas: limites +25 %. */
+const IMT_TAB={
+  2026:{hpp:[106346,145470,198347,330539,660982,1150853],sec:[106346,145470,198347,330539,633931,1150853]},
+  2027:{hpp:[108792,148816,202909,338141,676185,1177323],sec:[108792,148816,202909,338141,648511,1177323]}};
+const IMT_IS=0.008;   // Imposto do Selo, verba 1.1 TGIS
+function imtAno(){const d=IMT.data?new Date(IMT.data):new Date();const a=d.getFullYear();return a<=2026?2026:2027;}
+function imtLim(tab,ra){return ra?tab.map(v=>Math.round(v*1.25)):tab;}
+/* imposto pelas taxas marginais (com parcela a abater) e taxas únicas nos dois últimos escalões */
+function imtProg(v,L,taxas){
+  if(v>L[5])return v*0.075; if(v>L[4])return v*0.06;
+  let imp=0,ant=0;for(let i=0;i<5;i++){const t=Math.min(v,L[i]);if(t>ant)imp+=(t-ant)*taxas[i];ant=L[i];if(v<=L[i])break;}
+  return imp;
+}
+const IMT_JOVEM=['140','141','142','143'],IMT_HPP=['74','75','76','78'],IMT_RAB=['6','76','142'];
+function imtCalcMatriz(p){
+  const ano=imtAno(),T=IMT_TAB[ano],base=Math.max(euro(p.valor),euro(p.vpt));
+  const ra=IMT_RAB.includes(p.benef)||/^(19|20|21|22|3\d|4\d)/.test(p.cod||'');
+  const r={base,imt:0,is:base*IMT_IS,tabela:'',nota:''};
+  if(!base)return r;
+  if(p.benef==='2'||p.benef==='5'){r.tabela='não simulado';r.nota='Benefício '+p.benef+': confirmar na AT.';r.imt=NaN;return r;}
+  if(p.tipo==='R'){r.tabela='Rústico · 5 %';r.imt=base*0.05;return r;}
+  if(p.destino!=='Habitação'){r.tabela='Outros urbanos · 6,5 %';r.imt=base*0.065;return r;}
+  if(IMT_JOVEM.includes(p.benef)){
+    const L=imtLim(T.hpp,ra);r.tabela=`IMT Jovem ${ano}${ra?' · R.A.':''}`;
+    if(base<=L[3]){r.imt=0;r.is=0;}
+    else if(base<=L[4]){r.imt=(base-L[3])*0.08;r.is=(base-L[3])*IMT_IS;}
+    else r.imt=imtProg(base,L,[0,.02,.05,.07,.08]);
+    return r;}
+  if(IMT_HPP.includes(p.benef)){const L=imtLim(T.hpp,ra);r.tabela=`HPP ${ano}${ra?' · R.A.':''}`;r.imt=imtProg(base,L,[0,.02,.05,.07,.08]);return r;}
+  const L=imtLim(T.sec,ra);r.tabela=`Habitação ${ano}${ra?' · R.A.':''}`;r.imt=imtProg(base,L,[.01,.02,.05,.07,.08]);return r;
+}
+function imtSimHTML(){
+  const linhas=IMT.pred.map((p,i)=>({i,p,r:imtCalcMatriz(p)})).filter(x=>x.r.base);
+  if(!linhas.length)return'<div class="vazio">Preencha o valor das matrizes para ver a simulação.</div>';
+  const tImt=linhas.reduce((s,x)=>s+(isFinite(x.r.imt)?x.r.imt:0),0),tIs=linhas.reduce((s,x)=>s+x.r.is,0);
+  const sp=IMT.adq.filter(a=>quotaNum(a.quota)>0);
+  return`<table class="imt-sim"><tr><th>Matriz</th><th>Tabela</th><th>Base</th><th>IMT</th><th>Imposto do Selo</th></tr>
+  ${linhas.map(({i,r})=>`<tr><td>Matriz ${i+1}</td><td>${esc(r.tabela)}</td><td>${fmtE(r.base)}</td><td>${isFinite(r.imt)?fmtE(r.imt):'—'}</td><td>${fmtE(r.is)}</td></tr>${r.nota?`<tr><td></td><td colspan="4" class="meta">${esc(r.nota)}</td></tr>`:''}`).join('')}
+  <tr class="tot"><td colspan="3">Total</td><td>${fmtE(tImt)}</td><td>${fmtE(tIs)}</td></tr></table>
+  ${sp.length>1?`<div class="meta" style="margin-top:6px">${sp.map(a=>`${esc(a.nif||'—')} (${esc(a.quota)}): IMT ${fmtE(tImt*quotaNum(a.quota))} · IS ${fmtE(tIs*quotaNum(a.quota))}`).join('<br>')}</div>`:''}
+  <div class="meta" style="margin-top:6px">Total a pagar: <b>${fmtE(tImt+tIs)}</b> · Valor indicativo; vale o da liquidação da AT.</div>`;
+}
+function imtSimAtualizar(){const s=document.getElementById('imt-sim');if(s)s.innerHTML=imtSimHTML();
+  const b=document.getElementById('imt-barra');if(b){const l=IMT.pred.map(imtCalcMatriz);const i=l.reduce((s,r)=>s+(isFinite(r.imt)?r.imt:0),0),t=l.reduce((s,r)=>s+r.is,0);b.innerHTML=`IMT <b>${fmtE(i)}</b> · IS <b>${fmtE(t)}</b> · Total <b>${fmtE(i+t)}</b>`;}}
+
+/* Manual de preenchimento (texto para os coordenadores) */
+const IMT_MANUAL=[
+ ['Antes de começar','Tenha à frente a caderneta predial de cada matriz, a certidão permanente do registo predial e os documentos de identificação de compradores e vendedores. Um formulário corresponde a uma escritura.'],
+ ['Imóvel','Rua, número e localidade do imóvel, como no nome da pasta do processo (é o nome com que o pedido aparece na lista).'],
+ ['Data da escritura','Data marcada para a escritura. Define a tabela de IMT usada na simulação (2026 ou 2027).'],
+ ['Facto tributário','1 – compra normal do imóvel (propriedade plena).<br>2 – aquisição de só uma parte do direito, por exemplo o direito de superfície; indique qual no campo «Direito».<br>3 – contrato-promessa com entrega do imóvel antes da escritura (tradição).<br>4 – compra no fim de um contrato de locação financeira (leasing).<br>Em caso de dúvida, use a 1 e explique nas observações.'],
+ ['Valor global','Preço total da escritura, de todas as matrizes. A soma dos valores atribuídos a cada matriz tem de dar este valor.'],
+ ['Sujeitos passivos','São os compradores (quem paga o IMT). Um bloco por comprador.<br><b>NIF</b>: 9 algarismos; se ficar a vermelho, está errado.<br><b>Estado civil</b>: se for casado(a), indique o regime de bens e o NIF do cônjuge, mesmo que o cônjuge não compre.<br><b>Quota-parte</b>: parte que cada um compra, por exemplo 1/1 (sozinho), 1/2 (metade) ou 50%. As quotas de todos têm de somar 100%.'],
+ ['Titulares inscritos','São os vendedores, tal como estão na caderneta ou na certidão do registo. Mesmas regras do NIF e do estado civil.'],
+ ['Matrizes','Um bloco por artigo matricial (cada caderneta é uma matriz).<br><b>Tipo</b>: urbano ou rústico, como na caderneta.<br><b>Freguesia</b>: código de 6 algarismos que está na caderneta, antes do artigo (ex.: 070523). Ao escrever, aparece o nome para confirmar.<br><b>Artigo</b>, <b>Fração</b> (urbanos em propriedade horizontal) ou <b>Secção</b> (rústicos): copiar da caderneta.<br><b>Destino</b>: o uso do imóvel (habitação, comércio, terreno para construção…).<br><b>Tipo de bem</b>: normalmente «Presente» (o imóvel já existe).'],
+ ['Enquadramento / benefício','Deixe em branco se não houver benefício.<br><b>74</b> – casa toda para habitação própria e permanente do comprador.<br><b>75 / 78</b> – o mesmo, mas comprando só uma parte (78 quando vários compram partes no mesmo ato).<br><b>140 a 143</b> – IMT Jovem: comprador com 35 anos ou menos, primeira casa para habitação própria e permanente. Confirme sempre com a LBC antes de indicar.<br><b>4 / 95 / 98</b> – habitação que não é própria e permanente (segunda casa, arrendamento).'],
+ ['Valores','<b>Valor atribuído</b>: parte do preço que corresponde a esta matriz.<br><b>VPT</b>: valor patrimonial tributário da caderneta. O IMT é calculado sobre o maior dos dois.<br><b>Partes integrantes</b>: só se existir (campo 37 do Portal); senão, deixe em branco.'],
+ ['Simulação','Atualiza-se à medida que preenche. É um valor indicativo: o valor a pagar é o da liquidação feita pela AT.'],
+ ['Observações','Use o campo «Observações» no fim para tudo o que não cabe nos campos ou em que tenha dúvidas (por exemplo, compradores com idades diferentes no IMT Jovem, permutas, imóveis em herança).'],
+ ['Enviar','O botão «Enviar à LBC» só fica ativo quando tudo o que é obrigatório está preenchido; a lista a vermelho diz o que falta. Antes de enviar aparece o resumo para confirmar.'],
+ ['Guias','Quando a LBC emitir as guias, o pedido passa a «Emitidas» e aparece o botão para descarregar cada guia. Se a escritura for daqui a menos de 5 dias, a LBC é avisada de imediato.']];
+function imtManual(){
+  let d=document.getElementById('imt-man');
+  if(!d){d=document.createElement('dialog');d.id='imt-man';d.style.cssText='max-width:760px;width:94vw;border:1px solid var(--border);border-radius:14px;padding:18px 22px';document.body.appendChild(d);}
+  d.innerHTML=`<div class="imt-sec" style="margin:0 0 10px">Manual de preenchimento · Guias IMT</div>
+  ${IMT_MANUAL.map(([t,x])=>`<details style="border-bottom:1px solid var(--border);padding:8px 0"><summary style="cursor:pointer;font-weight:600">${t}</summary><div style="font-size:13.5px;line-height:1.55;margin-top:6px">${x}</div></details>`).join('')}
+  <div class="acoes" style="margin-top:12px"><button class="btn p" onclick="this.closest('dialog').close()">Fechar</button></div>`;
+  d.showModal();
+}
+
+/* ── lista de pedidos da loja e envio ── */
+let IMT_PED=[],fIMT={q:'',estado:'todos'};
+async function verIMTLista(){
+  $('#app').innerHTML='<div class="vazio">A carregar os pedidos de guias…</div>';
+  try{IMT_PED=await api('imt');}catch(e){$('#app').innerHTML=`<div class="erro">${esc(e.message)}</div>`;return;}
+  pintarIMTLista();
+}
+function imtQuando(p){const n=p.dias;return n==null?'':n<0?'escritura já passou':n===0?'escritura hoje':n===1?'escritura amanhã':`escritura daqui a ${n} dias`;}
+function pintarIMTLista(){
+  const q=fIMT.q.toLowerCase(),por=IMT_PED.filter(p=>p.estado!=='emitida'),emi=IMT_PED.filter(p=>p.estado==='emitida');
+  const lista=(fIMT.estado==='por'?por:fIMT.estado==='emi'?emi:IMT_PED).filter(p=>!q||p.imovel.toLowerCase().includes(q));
+  $('#app').innerHTML=`
+    <div class="barra"><label class="sr" for="pi">Pesquisar pedidos</label>
+      <input type="search" id="pi" placeholder="Pesquisar por rua ou cidade…" value="${esc(fIMT.q)}">
+      <button class="chip" aria-pressed="${fIMT.estado==='todos'}" onclick="fIMT.estado='todos';pintarIMTLista()">Todos (${IMT_PED.length})</button>
+      <button class="chip" aria-pressed="${fIMT.estado==='por'}" onclick="fIMT.estado='por';pintarIMTLista()">✏ Por emitir (${por.length})</button>
+      <button class="chip" aria-pressed="${fIMT.estado==='emi'}" onclick="fIMT.estado='emi';pintarIMTLista()">✓ Emitidas (${emi.length})</button>
+      ${EU&&EU.lbc?'':'<button class="btn p" id="imt-novo" style="margin-left:auto">+ Novo pedido de guias</button>'}</div>
+    <section aria-label="Pedidos de guias" style="display:flex;flex-direction:column;gap:10px">
+    ${lista.map(p=>`<article class="cartao cpcv">
+      <div class="info"><div class="titulo">${esc(p.imovel)}</div>
+        <div class="meta">Escritura ${esc(p.dataEscritura?p.dataEscritura.split('-').reverse().join('/'):'—')} · ${p.matrizes} matriz(es)${p.valorGlobal?' · '+esc(fmtE(euro(p.valorGlobal))):''} · pedido ${dhPT(p.criado)}${p.porNome?' por '+esc(p.porNome):''}</div>
+        ${p.notaLBC?`<div style="margin-top:6px;padding:7px 10px;border-left:4px solid #C9821B;background:#FDF3E1;border-radius:6px;font-size:13px;white-space:pre-wrap"><b>📝 Nota da LBC</b> · ${esc(dPT(p.notaLBC.quando))}<br>${esc(p.notaLBC.texto)}</div>`:''}</div>
+      <div class="relogio ${p.estado==='emitida'?'verde':p.urgente?'vermelho':'ambar'}">${p.estado==='emitida'?`✓ Guias emitidas · ${dhPT(p.emitida)}`:`✏ Por emitir · ${esc(imtQuando(p))}`}</div>
+      <div class="acoes">
+        <button class="btn" onclick="imtVerPedido('${esc(p.id)}',this)">Ver pedido</button>
+        ${(p.guias||[]).map((g,i)=>`<button class="btn p" onclick="imtGuia('${esc(p.id)}',${i},this)">⬇ ${esc(g.nome.replace(/\.pdf$/i,''))}</button>`).join('')}
+      </div></article>`).join('')||'<div class="vazio">Nenhum pedido de guias.</div>'}
+    </section>`;
+  const pi=$('#pi');pi.oninput=()=>{fIMT.q=pi.value;const k=pi.selectionStart;pintarIMTLista();const n=$('#pi');n.focus();n.setSelectionRange(k,k);};
+  const nv=$('#imt-novo');if(nv)nv.onclick=()=>verIMT();
+}
+function imtDialogo(html){const d=document.createElement('dialog');d.className='imt-dlg';d.innerHTML=html;document.body.appendChild(d);d.addEventListener('close',()=>d.remove());d.showModal();return d;}
+const imtTabela=lin=>`<table class="imt-sim">${lin.map(([k,v])=>`<tr><td style="color:var(--muted);vertical-align:top;white-space:nowrap">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`;
+window.imtVerPedido=async(id,btn)=>{btn.disabled=true;
+  try{const p=await api(`imt/${encodeURIComponent(id)}`);
+    imtDialogo(`<div class="imt-sec" style="margin:0 0 8px">Pedido de guias</div>${imtTabela(imtResumo(p.dados))}
+      <div class="acoes" style="margin-top:12px"><button class="btn p" onclick="this.closest('dialog').close()">Fechar</button></div>`);
+  }catch(e){toast(e.message);}btn.disabled=false;};
+window.imtGuia=async(id,n,btn)=>{btn.disabled=true;
+  try{const r=await pedir(`imt/${encodeURIComponent(id)}/guia?n=${n}`);
+    const nome=decodeURIComponent((r.headers.get('Content-Disposition')||'').split("''")[1]||'')||'Guia IMT.pdf';
+    const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }catch(e){toast(e.message);}btn.disabled=false;};
+function imtEnviar(){
+  const d=imtDialogo(`<div class="imt-sec" style="margin:0 0 8px">Confirme os dados antes de enviar</div>${imtTabela(imtResumo(IMT))}
+    <div class="acoes" style="margin-top:12px"><button class="btn" id="imt-cancelar">Corrigir</button><button class="btn p" id="imt-confirmar">Enviar à LBC</button></div>`);
+  d.querySelector('#imt-cancelar').onclick=()=>d.close();
+  d.querySelector('#imt-confirmar').onclick=async e=>{e.target.disabled=true;
+    try{toast('A enviar…',20000);const r=await api('imt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(IMT)});
+      d.close();IMT=imtNovo();toast(r.urgente?'Pedido enviado. A LBC foi avisada de que é urgente.':'Pedido enviado à LBC.');fIMT.estado='todos';await verIMTLista();
+    }catch(err){e.target.disabled=false;toast(err.message);}};
+}
+
 </script>
 </body>
 </html>
