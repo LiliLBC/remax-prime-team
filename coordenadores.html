@@ -82,7 +82,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 </head>
 <body>
 <header>
-  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-18.2</div></div></div>
+  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-21.1</div></div></div>
   <nav id="nav" role="tablist" aria-label="Separadores" hidden>
     <button role="tab" aria-selected="true" data-sep="imt">Guias IMT</button>
     <button role="tab" aria-selected="false" data-sep="cpcv">CPCV</button>
@@ -94,6 +94,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 <main id="app"><div class="vazio">A carregar…</div></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
+const VERSAO_RX='v2026-12-21.1';   /* a versão fica sempre visível, também depois de iniciar sessão (21/12/2026) */
 /* ═══════════ ÁREA REMAX · página dos coordenadores (24/10/2026) ═══════════
    Só consulta + CPCV + pedidos de guias de IMT (18/12/2026). Tudo passa pelo porteiro da LBC; esta página não tem chaves
    nem acesso direto ao SharePoint. Entrada com o e-mail da REMAX (convidado da LBC). */
@@ -131,9 +132,9 @@ async function iniciar(){
     /* Equipa da LBC (25/10/2026): escolhe a loja e só consulta. */
     /* (02/12/2026) Coordenador com mais de uma loja (ex.: Beja e Grândola) também escolhe a loja. */
     if(EU.lbc||(EU.lojas||[]).length>1){const g=ler('rx-loja');if(g&&EU.lojas.includes(g))EU.loja=g;
-      $('#sessao').innerHTML=`<label for="rx-loja" class="sr">Loja</label><select id="rx-loja" style="font:inherit;padding:2px 6px;border-radius:6px">${EU.lojas.map(l=>`<option${l===EU.loja?' selected':''}>${esc(l)}</option>`).join('')}</select> · ${EU.lbc?'LBC (só consulta) · ':''}${esc(EU.nome)}`;
+      $('#sessao').innerHTML=`<label for="rx-loja" class="sr">Loja</label><select id="rx-loja" style="font:inherit;padding:2px 6px;border-radius:6px">${EU.lojas.map(l=>`<option${l===EU.loja?' selected':''}>${esc(l)}</option>`).join('')}</select> · ${EU.lbc?'LBC (só consulta) · ':''}${esc(EU.nome)} <span style="opacity:.6">· ${VERSAO_RX}</span>`;
       $('#rx-loja').onchange=e=>{EU.loja=e.target.value;guardar('rx-loja',EU.loja);mostrar(SEP);};}
-    else $('#sessao').textContent=`Loja de ${EU.loja} · sessão: ${EU.nome}`;
+    else $('#sessao').textContent=`Loja de ${EU.loja} · sessão: ${EU.nome} · ${VERSAO_RX}`;
     $('#nav').hidden=false;
     mostrar(ler('rx-sep')||'imt');
   }catch(e){$('#app').innerHTML=`<div class="entrar caixa"><span class="logo grd" role="img" aria-label="LBC Solicitadora"></span><h1>Área REMAX</h1><div class="erro">${esc(e.message)}</div><button class="btn" onclick="sair()">Entrar com outra conta</button></div>`;}
