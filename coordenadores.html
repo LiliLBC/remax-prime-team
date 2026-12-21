@@ -82,7 +82,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 </head>
 <body>
 <header>
-  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-21.2</div></div></div>
+  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-21.3</div></div></div>
   <nav id="nav" role="tablist" aria-label="Separadores" hidden>
     <button role="tab" aria-selected="true" data-sep="imt">Guias IMT</button>
     <button role="tab" aria-selected="false" data-sep="cpcv">CPCV</button>
@@ -94,7 +94,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 <main id="app"><div class="vazio">A carregar…</div></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-const VERSAO_RX='v2026-12-21.2';   /* a versão fica sempre visível, também depois de iniciar sessão (21/12/2026) */
+const VERSAO_RX='v2026-12-21.3';   /* a versão fica sempre visível, também depois de iniciar sessão (21/12/2026) */
 /* ═══════════ ÁREA REMAX · página dos coordenadores (24/10/2026) ═══════════
    Só consulta + CPCV + pedidos de guias de IMT (18/12/2026). Tudo passa pelo porteiro da LBC; esta página não tem chaves
    nem acesso direto ao SharePoint. Entrada com o e-mail da REMAX (convidado da LBC). */
@@ -698,7 +698,7 @@ window.imtLbcGuias=id=>{
     <div class="imt-g" style="grid-template-columns:1fr">
       <label>Guias (PDF)<input type="file" id="imt-l-pdf" accept="application/pdf,.pdf" multiple></label>
       <label>Nota para a loja (opcional)<textarea id="imt-l-nota" rows="2">${esc(p.notaLBC?p.notaLBC.texto:'')}</textarea></label>
-      <label style="flex-direction:row;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="imt-l-mail" checked style="width:auto"> Enviar e-mail com as guias a ${esc(p.porNome||'quem pediu')} (com cópia para a geral@)</label>
+      <label style="flex-direction:row;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="imt-l-mail" checked style="width:auto"> Avisar ${esc(p.porNome||'quem pediu')} por e-mail de que as guias estão disponíveis (cópia para a geral@)</label>
     </div>
     <div class="acoes" style="margin-top:12px"><button class="btn" id="imt-l-canc">Cancelar</button><button class="btn p" id="imt-l-ok">⬆ Carregar e marcar como emitidas</button></div>`);
   d.querySelector('#imt-l-canc').onclick=()=>d.close();
