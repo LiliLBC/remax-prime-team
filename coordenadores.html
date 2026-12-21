@@ -82,7 +82,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 </head>
 <body>
 <header>
-  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-21.1</div></div></div>
+  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-21.2</div></div></div>
   <nav id="nav" role="tablist" aria-label="Separadores" hidden>
     <button role="tab" aria-selected="true" data-sep="imt">Guias IMT</button>
     <button role="tab" aria-selected="false" data-sep="cpcv">CPCV</button>
@@ -94,7 +94,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 <main id="app"><div class="vazio">A carregar…</div></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-const VERSAO_RX='v2026-12-21.1';   /* a versão fica sempre visível, também depois de iniciar sessão (21/12/2026) */
+const VERSAO_RX='v2026-12-21.2';   /* a versão fica sempre visível, também depois de iniciar sessão (21/12/2026) */
 /* ═══════════ ÁREA REMAX · página dos coordenadores (24/10/2026) ═══════════
    Só consulta + CPCV + pedidos de guias de IMT (18/12/2026). Tudo passa pelo porteiro da LBC; esta página não tem chaves
    nem acesso direto ao SharePoint. Entrada com o e-mail da REMAX (convidado da LBC). */
@@ -674,18 +674,54 @@ function pintarIMTLista(){
       ${EU&&EU.lbc?'':'<button class="btn p" id="imt-novo" style="margin-left:auto">+ Novo pedido de guias</button>'}</div>
     <section aria-label="Pedidos de guias" style="display:flex;flex-direction:column;gap:10px">
     ${lista.map(p=>`<article class="cartao cpcv">
-      <div class="info"><div class="titulo">${esc(p.imovel)}</div>
+      <div class="info"><div class="titulo" style="display:flex;align-items:center;gap:8px">${imtVisto(p)}${esc(p.imovel)}</div>
         <div class="meta">Escritura ${esc(p.dataEscritura?p.dataEscritura.split('-').reverse().join('/'):'—')} · ${p.matrizes} matriz(es)${p.valorGlobal?' · '+esc(fmtE(euro(p.valorGlobal))):''} · pedido ${dhPT(p.criado)}${p.porNome?' por '+esc(p.porNome):''}</div>
         ${p.notaLBC?`<div style="margin-top:6px;padding:7px 10px;border-left:4px solid #C9821B;background:#FDF3E1;border-radius:6px;font-size:13px;white-space:pre-wrap"><b>📝 Nota da LBC</b> · ${esc(dPT(p.notaLBC.quando))}<br>${esc(p.notaLBC.texto)}</div>`:''}</div>
       <div class="relogio ${p.estado==='emitida'?'verde':p.urgente?'vermelho':'ambar'}">${p.estado==='emitida'?`✓ Guias emitidas · ${dhPT(p.emitida)}`:`✏ Por emitir · ${esc(imtQuando(p))}`}</div>
       <div class="acoes">
         <button class="btn" onclick="imtVerPedido('${esc(p.id)}',this)">Ver pedido</button>
-        ${(p.guias||[]).map((g,i)=>`<button class="btn p" onclick="imtGuia('${esc(p.id)}',${i},this)">⬇ ${esc(g.nome.replace(/\.pdf$/i,''))}</button>`).join('')}
+        ${(p.guias||[]).map((g,i)=>`<button class="btn p" onclick="imtGuia('${esc(p.id)}',${i},this)">⬇ ${esc(g.nome.replace(/\.pdf$/i,''))}</button>${EU&&EU.lbc?`<button class="btn" title="Retirar esta guia" onclick="imtRetirar('${esc(p.id)}',${i},this)">✕</button>`:''}`).join('')}
+        ${EU&&EU.lbc?`<button class="btn p" onclick="imtLbcGuias('${esc(p.id)}')">⬆ Carregar guias</button>
+          <button class="btn" onclick="imtLbcVisto('${esc(p.id)}',${p.estado==='emitida'?0:1},this)">${p.estado==='emitida'?'↺ Reabrir':'✓ Marcar como emitidas'}</button>`:''}
       </div></article>`).join('')||'<div class="vazio">Nenhum pedido de guias.</div>'}
     </section>`;
   const pi=$('#pi');pi.oninput=()=>{fIMT.q=pi.value;const k=pi.selectionStart;pintarIMTLista();const n=$('#pi');n.focus();n.setSelectionRange(k,k);};
   const nv=$('#imt-novo');if(nv)nv.onclick=()=>verIMT();
 }
+/* (21/12/2026) A LBC trata as guias aqui mesmo (nem todas têm pasta de cliente): visto, carregar e retirar guias. */
+function imtVisto(p){return p.estado==='emitida'
+  ?'<span title="Guias emitidas" style="flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:#2D7D4F;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">✓</span>'
+  :`<span title="Por emitir" style="flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:2px solid ${p.urgente?'#B53A2E':'#bbb'};display:inline-block;box-sizing:border-box"></span>`;}
+window.imtLbcGuias=id=>{
+  const p=IMT_PED.find(x=>x.id===id);if(!p)return;
+  const d=imtDialogo(`<div class="imt-sec" style="margin:0 0 8px">Carregar guias · ${esc(p.imovel)}</div>
+    <div class="imt-g" style="grid-template-columns:1fr">
+      <label>Guias (PDF)<input type="file" id="imt-l-pdf" accept="application/pdf,.pdf" multiple></label>
+      <label>Nota para a loja (opcional)<textarea id="imt-l-nota" rows="2">${esc(p.notaLBC?p.notaLBC.texto:'')}</textarea></label>
+      <label style="flex-direction:row;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="imt-l-mail" checked style="width:auto"> Enviar e-mail com as guias a ${esc(p.porNome||'quem pediu')} (com cópia para a geral@)</label>
+    </div>
+    <div class="acoes" style="margin-top:12px"><button class="btn" id="imt-l-canc">Cancelar</button><button class="btn p" id="imt-l-ok">⬆ Carregar e marcar como emitidas</button></div>`);
+  d.querySelector('#imt-l-canc').onclick=()=>d.close();
+  d.querySelector('#imt-l-ok').onclick=async e=>{
+    const fs=[...d.querySelector('#imt-l-pdf').files],nota=d.querySelector('#imt-l-nota').value.trim(),mail=d.querySelector('#imt-l-mail').checked;
+    if(!fs.length){toast('Escolha o PDF da guia.');return;}
+    if(fs.some(f=>!/\.pdf$/i.test(f.name))){toast('As guias têm de ser PDF.');return;}
+    e.target.disabled=true;
+    try{for(let i=0;i<fs.length;i++){const f=fs[i];toast(`A carregar ${i+1}/${fs.length}…`,20000);
+        await api(`imt/${encodeURIComponent(id)}/guias?nome=${encodeURIComponent(f.name)}&nota=${encodeURIComponent(nota)}&mail=${mail&&i===fs.length-1?'1':'0'}`,{method:'POST',headers:{'Content-Type':'application/pdf'},body:await f.arrayBuffer()});}
+      d.close();toast('Guias carregadas. A loja já as pode descarregar.');await verIMTLista();
+    }catch(err){e.target.disabled=false;toast(err.message);}
+  };
+};
+window.imtLbcVisto=async(id,emit,btn)=>{
+  if(!emit&&!confirm('Reabrir este pedido? Volta a «Por emitir».'))return;
+  btn.disabled=true;try{await api(`imt/${encodeURIComponent(id)}/estado?emitida=${emit}`,{method:'POST'});await verIMTLista();}catch(e){btn.disabled=false;toast(e.message);}
+};
+window.imtRetirar=async(id,n,btn)=>{
+  const p=IMT_PED.find(x=>x.id===id),g=p&&(p.guias||[])[n];if(!g)return;
+  if(!confirm(`Retirar a guia «${g.nome}»? A loja deixa de a ver.`))return;
+  btn.disabled=true;try{await api(`imt/${encodeURIComponent(id)}/retirar?n=${n}`,{method:'POST'});await verIMTLista();}catch(e){btn.disabled=false;toast(e.message);}
+};
 function imtDialogo(html){const d=document.createElement('dialog');d.className='imt-dlg';d.innerHTML=html;document.body.appendChild(d);d.addEventListener('close',()=>d.remove());d.showModal();return d;}
 const imtTabela=lin=>`<table class="imt-sim">${lin.map(([k,v])=>`<tr><td style="color:var(--muted);vertical-align:top;white-space:nowrap">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`;
 window.imtVerPedido=async(id,btn)=>{btn.disabled=true;
