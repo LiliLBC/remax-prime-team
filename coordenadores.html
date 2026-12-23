@@ -82,7 +82,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 </head>
 <body>
 <header>
-  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-21.2</div></div></div>
+  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-23.2</div></div></div>
   <nav id="nav" role="tablist" aria-label="Separadores" hidden>
     <button role="tab" aria-selected="true" data-sep="imt">Guias IMT</button>
     <button role="tab" aria-selected="false" data-sep="cpcv">CPCV</button>
@@ -94,7 +94,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 <main id="app"><div class="vazio">A carregar…</div></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-const VERSAO_RX='v2026-12-21.2';   /* a versão fica sempre visível, também depois de iniciar sessão (21/12/2026) */
+const VERSAO_RX='v2026-12-23.2';   /* a versão fica sempre visível, também depois de iniciar sessão (21/12/2026) */
 /* ═══════════ ÁREA REMAX · página dos coordenadores (24/10/2026) ═══════════
    Só consulta + CPCV + pedidos de guias de IMT (18/12/2026). Tudo passa pelo porteiro da LBC; esta página não tem chaves
    nem acesso direto ao SharePoint. Entrada com o e-mail da REMAX (convidado da LBC). */
@@ -525,6 +525,9 @@ function verIMT(){
   <div class="imt-sec">Matrizes</div>
   ${IMT.pred.map((p,i)=>imtPredioHTML(p,i)).join('')}
   <div><button class="btn" data-add="pred">+ Matriz</button></div>
+  <div class="imt-sec">Documentos (cadernetas, CPCV…)</div>
+  <div class="cartao"><div id="imt-docs-lista">${imtDocsHTML()}</div>
+    <label class="btn" style="display:inline-flex;margin-top:6px;cursor:pointer">📎 Juntar documentos<input type="file" id="imt-docs-in" multiple accept="${IMT_DOC_ACEITA}" style="display:none"></label></div>
   <div class="imt-sec">Observações</div>
   <div class="cartao"><div class="imt-g"><label class="imt-l4"><textarea data-f="obs" rows="3">${esc(IMT.obs)}</textarea></label></div></div>
   <div class="imt-sec">Simulação</div>
@@ -539,8 +542,9 @@ function verIMT(){
   });
   app.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const t=b.dataset.add;IMT[t].push(t==='pred'?imtPredio():imtPessoa());verIMT();});
   app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const[t,i]=b.dataset.del.split('-');IMT[t].splice(+i,1);verIMT();});
-  $('#imt-limpar').onclick=()=>{if(confirm('Limpar o formulário?')){IMT=imtNovo();verIMT();}};
+  $('#imt-limpar').onclick=()=>{if(confirm('Limpar o formulário?')){IMT=imtNovo();IMT_DOCS=[];verIMT();}};
   $('#imt-enviar').onclick=()=>imtEnviar();
+  $('#imt-docs-in').onchange=e=>{const fs=[...e.target.files];e.target.value='';const m=imtDocsValidar(fs);if(m){toast(m);return;}IMT_DOCS.push(...fs);$('#imt-docs-lista').innerHTML=imtDocsHTML();};
   $('#imt-voltar').onclick=()=>verIMTLista();
   $('#imt-manual').onclick=()=>imtManual();
   imtSimAtualizar();
@@ -661,6 +665,37 @@ async function verIMTLista(){
   try{IMT_PED=await api('imt');}catch(e){$('#app').innerHTML=`<div class="erro">${esc(e.message)}</div>`;return;}
   pintarIMTLista();
 }
+/* (23/12/2026) Documentos do pedido: a loja junta cadernetas, CPCV, etc., para a LBC verificar. */
+const IMT_DOC_ACEITA='.pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,application/pdf,image/jpeg,image/png,image/heic';
+let IMT_DOCS=[];
+function imtDocsValidar(fs){for(const f of fs){if(!/\.(pdf|docx?|jpe?g|png|heic)$/i.test(f.name))return`«${f.name}»: envie PDF, Word, JPG, PNG ou HEIC.`;if(f.size>15*1024*1024)return`«${f.name}» tem mais de 15 MB.`;}return'';}
+function imtDocsHTML(){return IMT_DOCS.length?IMT_DOCS.map((f,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:3px 0">📄 ${esc(f.name)} <span class="meta">${Math.max(1,Math.round(f.size/1024))} KB</span><button class="btn" style="padding:2px 8px" title="Tirar" onclick="IMT_DOCS.splice(${i},1);document.getElementById('imt-docs-lista').innerHTML=imtDocsHTML()">✕</button></div>`).join(''):'<div class="meta">Nenhum documento.</div>';}
+async function imtDocsEnviar(id,fs){const desde=new Date(Date.now()-5000).toISOString(),falhas=[];
+  for(let i=0;i<fs.length;i++){const f=fs[i];toast(`A juntar documento ${i+1}/${fs.length}…`,30000);
+    try{await api(`imt/${encodeURIComponent(id)}/doc?nome=${encodeURIComponent(f.name)}&desde=${encodeURIComponent(desde)}${i===fs.length-1?'&fim=1':''}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:await f.arrayBuffer()});}
+    catch(e){falhas.push(`${f.name}: ${e.message}`);if(i===fs.length-1){try{await api(`imt/${encodeURIComponent(id)}/avisar`,{method:'POST'});}catch(_){}}}}
+  return falhas;}
+window.imtJuntar=id=>{
+  const p=IMT_PED.find(x=>x.id===id);if(!p)return;
+  const d=imtDialogo(`<div class="imt-sec" style="margin:0 0 8px">Juntar documentos · ${esc(p.imovel)}</div>
+    <div class="imt-g" style="grid-template-columns:1fr"><label>Documentos (cadernetas, CPCV…)<input type="file" id="imt-j-in" multiple accept="${IMT_DOC_ACEITA}"></label></div>
+    <div class="acoes" style="margin-top:12px"><button class="btn" id="imt-j-canc">Cancelar</button><button class="btn p" id="imt-j-ok">📎 Juntar e avisar a LBC</button></div>`);
+  d.querySelector('#imt-j-canc').onclick=()=>d.close();
+  d.querySelector('#imt-j-ok').onclick=async e=>{const fs=[...d.querySelector('#imt-j-in').files];
+    if(!fs.length){toast('Escolha os documentos.');return;}const m=imtDocsValidar(fs);if(m){toast(m);return;}
+    e.target.disabled=true;const falhas=await imtDocsEnviar(id,fs);d.close();
+    toast(falhas.length?'Não foi possível juntar: '+falhas.join(' · '):'Documentos juntos. A LBC foi avisada.',falhas.length?12000:4000);await verIMTLista();};
+};
+window.imtDoc=async(id,n,btn)=>{btn.disabled=true;
+  try{const r=await pedir(`imt/${encodeURIComponent(id)}/doc?n=${n}`);
+    const nome=decodeURIComponent((r.headers.get('Content-Disposition')||'').split("''")[1]||'')||'Documento';
+    const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }catch(e){toast(e.message);}btn.disabled=false;};
+window.imtRetirarDoc=async(id,n,btn)=>{
+  const p=IMT_PED.find(x=>x.id===id),g=p&&(p.docs||[])[n];if(!g)return;
+  if(!confirm(`Tirar o documento «${g.nome}» do pedido?`))return;
+  btn.disabled=true;try{await api(`imt/${encodeURIComponent(id)}/retirardoc?n=${n}`,{method:'POST'});await verIMTLista();}catch(e){btn.disabled=false;toast(e.message);}
+};
 function imtQuando(p){const n=p.dias;return n==null?'':n<0?'escritura já passou':n===0?'escritura hoje':n===1?'escritura amanhã':`escritura daqui a ${n} dias`;}
 function pintarIMTLista(){
   const q=fIMT.q.toLowerCase(),por=IMT_PED.filter(p=>p.estado!=='emitida'),emi=IMT_PED.filter(p=>p.estado==='emitida');
@@ -683,7 +718,11 @@ function pintarIMTLista(){
         ${(p.guias||[]).map((g,i)=>`<button class="btn p" onclick="imtGuia('${esc(p.id)}',${i},this)">⬇ ${esc(g.nome.replace(/\.pdf$/i,''))}</button>${EU&&EU.lbc?`<button class="btn" title="Retirar esta guia" onclick="imtRetirar('${esc(p.id)}',${i},this)">✕</button>`:''}`).join('')}
         ${EU&&EU.lbc?`<button class="btn p" onclick="imtLbcGuias('${esc(p.id)}')">⬆ Carregar guias</button>
           <button class="btn" onclick="imtLbcVisto('${esc(p.id)}',${p.estado==='emitida'?0:1},this)">${p.estado==='emitida'?'↺ Reabrir':'✓ Marcar como emitidas'}</button>`:''}
-      </div></article>`).join('')||'<div class="vazio">Nenhum pedido de guias.</div>'}
+      </div>
+      ${(p.docs||[]).length||!(EU&&EU.lbc)?`<div class="acoes" style="margin-top:6px;align-items:center"><span class="meta">📎 Documentos:</span>
+        ${(p.docs||[]).map((g,i)=>`<button class="btn" onclick="imtDoc('${esc(p.id)}',${i},this)">⬇ ${esc(g.nome)}</button>${!(EU&&EU.lbc)&&p.estado!=='emitida'?`<button class="btn" title="Tirar este documento" onclick="imtRetirarDoc('${esc(p.id)}',${i},this)">✕</button>`:''}`).join('')||'<span class="meta">nenhum</span>'}
+        ${EU&&EU.lbc?'':`<button class="btn" onclick="imtJuntar('${esc(p.id)}')">+ Juntar documentos</button>`}</div>`:''}
+      </article>`).join('')||'<div class="vazio">Nenhum pedido de guias.</div>'}
     </section>`;
   const pi=$('#pi');pi.oninput=()=>{fIMT.q=pi.value;const k=pi.selectionStart;pintarIMTLista();const n=$('#pi');n.focus();n.setSelectionRange(k,k);};
   const nv=$('#imt-novo');if(nv)nv.onclick=()=>verIMT();
@@ -698,7 +737,7 @@ window.imtLbcGuias=id=>{
     <div class="imt-g" style="grid-template-columns:1fr">
       <label>Guias (PDF)<input type="file" id="imt-l-pdf" accept="application/pdf,.pdf" multiple></label>
       <label>Nota para a loja (opcional)<textarea id="imt-l-nota" rows="2">${esc(p.notaLBC?p.notaLBC.texto:'')}</textarea></label>
-      <label style="flex-direction:row;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="imt-l-mail" checked style="width:auto"> Enviar e-mail com as guias a ${esc(p.porNome||'quem pediu')} (com cópia para a geral@)</label>
+      <label style="flex-direction:row;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="imt-l-mail" checked style="width:auto"> Avisar ${esc(p.porNome||'quem pediu')} por e-mail de que as guias estão disponíveis (cópia para a geral@)</label>
     </div>
     <div class="acoes" style="margin-top:12px"><button class="btn" id="imt-l-canc">Cancelar</button><button class="btn p" id="imt-l-ok">⬆ Carregar e marcar como emitidas</button></div>`);
   d.querySelector('#imt-l-canc').onclick=()=>d.close();
@@ -708,7 +747,7 @@ window.imtLbcGuias=id=>{
     if(fs.some(f=>!/\.pdf$/i.test(f.name))){toast('As guias têm de ser PDF.');return;}
     e.target.disabled=true;
     try{for(let i=0;i<fs.length;i++){const f=fs[i];toast(`A carregar ${i+1}/${fs.length}…`,20000);
-        await api(`imt/${encodeURIComponent(id)}/guias?nome=${encodeURIComponent(f.name)}&nota=${encodeURIComponent(nota)}&mail=${mail&&i===fs.length-1?'1':'0'}`,{method:'POST',headers:{'Content-Type':'application/pdf'},body:await f.arrayBuffer()});}
+        await api(`imt/${encodeURIComponent(id)}/guias?nome=${encodeURIComponent(f.name)}&nota=${encodeURIComponent(nota)}&mail=${mail&&i===fs.length-1?'1':'0'}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:await f.arrayBuffer()});}
       d.close();toast('Guias carregadas. A loja já as pode descarregar.');await verIMTLista();
     }catch(err){e.target.disabled=false;toast(err.message);}
   };
@@ -735,12 +774,16 @@ window.imtGuia=async(id,n,btn)=>{btn.disabled=true;
     const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }catch(e){toast(e.message);}btn.disabled=false;};
 function imtEnviar(){
-  const d=imtDialogo(`<div class="imt-sec" style="margin:0 0 8px">Confirme os dados antes de enviar</div>${imtTabela(imtResumo(IMT))}
+  const d=imtDialogo(`<div class="imt-sec" style="margin:0 0 8px">Confirme os dados antes de enviar</div>${imtTabela([...imtResumo(IMT),['Documentos',IMT_DOCS.length?IMT_DOCS.map(f=>f.name).join(' · '):'nenhum']])}
     <div class="acoes" style="margin-top:12px"><button class="btn" id="imt-cancelar">Corrigir</button><button class="btn p" id="imt-confirmar">Enviar à LBC</button></div>`);
   d.querySelector('#imt-cancelar').onclick=()=>d.close();
   d.querySelector('#imt-confirmar').onclick=async e=>{e.target.disabled=true;
-    try{toast('A enviar…',20000);const r=await api('imt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(IMT)});
-      d.close();IMT=imtNovo();toast(r.urgente?'Pedido enviado. A LBC foi avisada de que é urgente.':'Pedido enviado à LBC.');fIMT.estado='todos';await verIMTLista();
+    try{toast('A enviar…',20000);const docs=IMT_DOCS.slice();
+      const r=await api('imt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...IMT,docs:docs.length})});
+      const falhas=docs.length?await imtDocsEnviar(r.id,docs):[];
+      d.close();IMT=imtNovo();IMT_DOCS=[];
+      toast(falhas.length?'Pedido enviado, mas não foi possível juntar: '+falhas.join(' · ')+'. Use «+ Juntar documentos» no pedido.':r.urgente?'Pedido enviado. A LBC foi avisada de que é urgente.':'Pedido enviado à LBC.',falhas.length?12000:4000);
+      fIMT.estado='todos';await verIMTLista();
     }catch(err){e.target.disabled=false;toast(err.message);}};
 }
 
