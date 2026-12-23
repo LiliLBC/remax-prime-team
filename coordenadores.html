@@ -82,7 +82,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 </head>
 <body>
 <header>
-  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-23.1</div></div></div>
+  <div class="marca-wrap"><span class="logo peq" role="img" aria-label="LBC Solicitadora"></span><div><div class="marca">LBC Solicitadora · Área REMAX</div><div class="sessao" id="sessao">piloto · v2026-12-23.2</div></div></div>
   <nav id="nav" role="tablist" aria-label="Separadores" hidden>
     <button role="tab" aria-selected="true" data-sep="imt">Guias IMT</button>
     <button role="tab" aria-selected="false" data-sep="cpcv">CPCV</button>
@@ -94,7 +94,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 24px 48px;display:flex;flex-dir
 <main id="app"><div class="vazio">A carregar…</div></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-const VERSAO_RX='v2026-12-23.1';   /* a versão fica sempre visível, também depois de iniciar sessão (21/12/2026) */
+const VERSAO_RX='v2026-12-23.2';   /* a versão fica sempre visível, também depois de iniciar sessão (21/12/2026) */
 /* ═══════════ ÁREA REMAX · página dos coordenadores (24/10/2026) ═══════════
    Só consulta + CPCV + pedidos de guias de IMT (18/12/2026). Tudo passa pelo porteiro da LBC; esta página não tem chaves
    nem acesso direto ao SharePoint. Entrada com o e-mail da REMAX (convidado da LBC). */
@@ -747,7 +747,7 @@ window.imtLbcGuias=id=>{
     if(fs.some(f=>!/\.pdf$/i.test(f.name))){toast('As guias têm de ser PDF.');return;}
     e.target.disabled=true;
     try{for(let i=0;i<fs.length;i++){const f=fs[i];toast(`A carregar ${i+1}/${fs.length}…`,20000);
-        await api(`imt/${encodeURIComponent(id)}/guias?nome=${encodeURIComponent(f.name)}&nota=${encodeURIComponent(nota)}&mail=${mail&&i===fs.length-1?'1':'0'}`,{method:'POST',headers:{'Content-Type':'application/pdf'},body:await f.arrayBuffer()});}
+        await api(`imt/${encodeURIComponent(id)}/guias?nome=${encodeURIComponent(f.name)}&nota=${encodeURIComponent(nota)}&mail=${mail&&i===fs.length-1?'1':'0'}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:await f.arrayBuffer()});}
       d.close();toast('Guias carregadas. A loja já as pode descarregar.');await verIMTLista();
     }catch(err){e.target.disabled=false;toast(err.message);}
   };
