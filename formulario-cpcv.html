@@ -93,11 +93,16 @@ body{font-family:'Source Sans 3',sans-serif;background:var(--cream);color:var(--
 .toast.err{background:var(--red)}
 
 /* PRINT */
-@page{size:A4;margin:12mm 10mm}
+/* (28/12/2026) Sem margens de página o navegador não tem onde pôr o cabeçalho/rodapé dele (endereço da
+   página e data). As margens passam para o corpo, repetidas em cada página. Os dados não ficam guardados na página. */
+@page{size:A4;margin:0}
 @media print{
   *{margin:0;padding:0;box-sizing:border-box}
   body{background:white;font-family:Arial,sans-serif;font-size:10px;color:#000;line-height:1.35}
   .header,.sticky,.progress-bar,.add-btn,.remove-btn,.person-type,.privacy-note,.print-comprovativo,.field input[type=file]{display:none!important}
+  #aviso-email{display:none!important}
+  html,body{margin:0!important}
+  body{padding:12mm 10mm!important;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   .form-wrap{padding:0;max-width:100%}
   .section{border:none;box-shadow:none;padding:0;margin:0 0 6px 0;break-inside:avoid;page-break-inside:avoid}
   .section-header{padding:2px 0;margin-bottom:3px;border-bottom:1px solid #ccc}
